@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1117">
+  <meta name="description" content="Installierbare Stunden- und Schichtverwaltung als Progressive Web App.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Stunden">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="icon" href="./icon-192.png">
+  <title>Stunden · ZV31-2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="hdr">
+    <div class="hdr-left">
+      <span class="badge">PWA</span>
+      <div>
+        <h1>Stunden · ZV31-2</h1>
+        <p class="subline">Installierbar auf dem Startbildschirm</p>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <span class="hdr-date" id="hdrDate"></span>
+      <button class="ghost-btn hidden" id="installBtn">Installieren</button>
+    </div>
+  </header>
+
+  <div class="install-tip hidden" id="iosTip">
+    <strong>iPhone / iPad:</strong> Öffne die Seite in Safari und wähle <em>Teilen → Zum Home-Bildschirm</em>.
+  </div>
+
+  <div class="warn" id="warnEl"></div>
+
+  <main>
+    <section class="page active" id="pg-home">
+      <div class="konten">
+        <div class="konto-grid">
+          <article class="kk da1">
+            <div class="kl">DA1 / Beton</div>
+            <div class="kv" id="vDA1">0,00</div>
+            <div class="ku">Stunden</div>
+          </article>
+          <article class="kk da2">
+            <div class="kl">DA2 / Rüstzeit</div>
+            <div class="kv" id="vDA2">0,00</div>
+            <div class="ku">Stunden</div>
+          </article>
+          <article class="kk url">
+            <div class="kl">Resturlaub</div>
+            <div class="kv" id="vUrl">0</div>
+            <div class="ku">Tage</div>
+            <div class="url-bar"><div class="url-fill" id="urlFill"></div></div>
+          </article>
+          <article class="kk meh">
+            <div class="kl">Mehrarbeit</div>
+            <div class="kv" id="vMeh">0,00</div>
+            <div class="ku">Stunden</div>
+          </article>
+          <article class="kk ft kk-wide split-card">
+            <div>
+              <div class="kl">Feiertagsstunden</div>
+              <div class="kv" id="vFt">0,00</div>
+              <div class="ku">Stunden</div>
+            </div>
+            <div class="side-info">
+              Nächster Feiertag:<br>
+              <span id="naechFt">–</span>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="buchen">
+
+        <section class="card">
+          <div class="ct">Automatische DA2-Gutschriften pro Monat</div>
+          <div class="ib">Eine Gutschrift wird erst nach abgeschlossener Schicht verrechnet. Für nicht geleistete Schichten gibt es keine automatische Gutschrift.</div>
+          <div class="list-stack" id="autoCreditMonthList"></div>
+        </section>
+
+        <section class="card">
+          <div class="ct">Manuell buchen</div>
+          <div class="manuell-bereich">
+            <div class="mb-title">Konto wählen</div>
+            <div class="konto-wahl" id="kontoWahl">
+              <button class="kw da1 sel" data-konto="da1">DA1</button>
+              <button class="kw da2" data-konto="da2">DA2</button>
+              <button class="kw ft" data-konto="ft">FT-Std</button>
+              <button class="kw meh" data-konto="meh">Mehr</button>
+              <button class="kw url" data-konto="url">Urlaub</button>
+            </div>
+            <div class="plus-minus" id="pmWrap">
+              <button class="pm-btn plus active" data-pm="+">＋ Gutschrift</button>
+              <button class="pm-btn minus" data-pm="-">－ Abbau</button>
+            </div>
+            <div class="retro-box">
+              <div class="mb-title">Rückwirkend buchen / ändern</div>
+              <div class="fr2 compact-grid retro-grid">
+                <div>
+                  <label for="manDate">Buchungsdatum</label>
+                  <input type="date" id="manDate">
+                </div>
+                <div class="retro-side">
+                  <button class="ghost-btn small-btn" id="manDateToday" type="button">Heute setzen</button>
+                  <div class="hint-line" id="manualDateHint">Dieses Datum wird für neue manuelle Buchungen verwendet.</div>
+                </div>
+              </div>
+              <div class="konto-shortcuts" id="kontoShortcuts">
+                <button class="mini-konto da1" type="button" data-konto-shortcut="da1">Beton (DA1)</button>
+                <button class="mini-konto da2" type="button" data-konto-shortcut="da2">Rüst (DA2)</button>
+                <button class="mini-konto ft" type="button" data-konto-shortcut="ft">Feiertagsstunde</button>
+                <button class="mini-konto meh" type="button" data-konto-shortcut="meh">Mehrarbeit</button>
+              </div>
+              <div class="manual-day-box">
+                <div class="mb-title">Buchungen am gewählten Datum</div>
+                <div class="hint-line">Hier kannst du rückwirkende Einträge vom ausgewählten Tag direkt bearbeiten oder löschen.</div>
+                <div class="manual-date-list" id="manualDateEntries"></div>
+              </div>
+            </div>
+            <div class="std-input-row">
+              <input class="std-input" type="text" inputmode="decimal" id="manStd" placeholder="0,00">
+              <span class="std-label" id="manUnit">h</span>
+            </div>
+            <input class="notiz-inp" type="text" id="manNotiz" placeholder="Notiz (optional)">
+            <div class="edit-banner hidden" id="editBanner">
+              <div>
+                <strong id="editTitle">Buchung bearbeiten</strong>
+                <div class="hint-line" id="editMeta">Vorhandene Buchung wird beim Speichern ersetzt.</div>
+              </div>
+              <button class="ghost-btn small-btn" type="button" id="cancelEditBtn">Abbrechen</button>
+            </div>
+            <button class="btn-buchen" id="btnMan">Buchen</button>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="page" id="pg-kal">
+      <div class="kal-section">
+        <div class="kal-nav">
+          <div class="nav-btn-group">
+            <button class="nvb" id="prevMonth">‹</button>
+            <button class="nvb" id="nextMonth">›</button>
+          </div>
+          <h2 id="mTit"></h2>
+          <button class="bsm" id="goToday">Heute</button>
+        </div>
+        <div class="month-stats" id="mStat"></div>
+        <div class="cal-hdr">
+          <div class="chd">Mo</div>
+          <div class="chd">Di</div>
+          <div class="chd">Mi</div>
+          <div class="chd">Do</div>
+          <div class="chd">Fr</div>
+          <div class="chd weekend">Sa</div>
+          <div class="chd weekend">So</div>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="legend-grid">
+          <div class="legend-item"><span class="legend-color c-spaet"></span>Spät</div>
+          <div class="legend-item"><span class="legend-color c-frueh"></span>Früh</div>
+          <div class="legend-item"><span class="legend-color c-nacht"></span>Nacht</div>
+          <div class="legend-item"><span class="legend-color c-fn"></span>Früh+Nacht</div>
+          <div class="legend-item"><span class="legend-color c-krank"></span>Krank</div>
+          <div class="legend-item"><span class="legend-color c-urlaub"></span>Urlaub</div>
+          <div class="legend-item"><span class="legend-color c-beton"></span>Beton Abbau</div>
+          <div class="legend-item"><span class="legend-color c-ft"></span>Feiertag</div>
+          <div class="legend-item"><span class="legend-color c-wunsch"></span>Beton Wunsch</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="pg-verlauf">
+      <div class="buchen">
+        <section class="card">
+          <div class="ct">Gesamter Verlauf</div>
+          <div class="toolbar">
+            <button class="ghost-btn" id="exportBtn">Export JSON</button>
+            <label class="ghost-btn file-btn">
+              Import JSON
+              <input type="file" id="importFile" accept="application/json" hidden>
+            </label>
+            <button class="ghost-btn danger-outline" id="clearHistoryBtn">Verlauf löschen</button>
+          </div>
+          <div class="verlauf-liste" id="verlaufFull"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="page" id="pg-einst">
+      <div class="buchen">
+        <section class="card" id="notifSection">
+          <div class="ct">Benachrichtigungen</div>
+          <div class="ib">Die App erinnert dich automatisch wenn deine Schicht beendet ist und bucht die DA2-Gutschrift.</div>
+          <div class="fr2" style="align-items:center">
+            <div>
+              <div class="mb-title">Status</div>
+              <div id="notifStatus" style="font-weight:500">–</div>
+            </div>
+            <button class="btn-buchen secondary" id="notifEnableBtn" type="button">Benachrichtigungen aktivieren</button>
+          </div>
+          <div class="list-stack" id="notifScheduledList"></div>
+        </section>
+
+        <section class="card">
+          <div class="ct">PWA & Grundeinstellungen</div>
+          <div class="ib">Nach dem Hochladen auf eine HTTPS-Webseite kannst du die App auf dem Smartphone auf dem Startbildschirm installieren. Die Daten bleiben lokal im Browser gespeichert.</div>
+          <label for="urlaubTotal">Urlaub / Jahr</label>
+          <input type="number" id="urlaubTotal" step="1" min="0">
+          <label for="appTitle">App-Titel</label>
+          <input type="text" id="appTitle" placeholder="Stunden · ZV31-2">
+          <div class="fr2">
+            <button class="btn-buchen secondary" id="saveSettings">Speichern</button>
+            <button class="btn-buchen danger" id="resetDemo">Alles zurücksetzen</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="ct">Kontostand anpassen</div>
+          <div class="ib">Hier kannst du die aktuellen Stunden direkt korrigieren.</div>
+          <div class="setting-grid fr2">
+            <div><label for="setDA1">DA1 / Beton (h)</label><input type="text" inputmode="decimal" id="setDA1" placeholder="z. B. 12,5"></div>
+            <div><label for="setDA2">DA2 / Rüst (h)</label><input type="text" inputmode="decimal" id="setDA2" placeholder="z. B. 8,25"></div>
+            <div><label for="setUrl">Resturlaub (Tage)</label><input type="text" inputmode="decimal" id="setUrl" placeholder="z. B. 24"></div>
+            <div><label for="setMeh">Mehrarbeit (h)</label><input type="text" inputmode="decimal" id="setMeh" placeholder="z. B. 3,5"></div>
+            <div><label for="setFt">Feiertag (h)</label><input type="text" inputmode="decimal" id="setFt" placeholder="z. B. 16"></div>
+          </div>
+          <button class="btn-buchen secondary" id="saveAccounts">Kontostände speichern</button>
+        </section>
+
+        <section class="card">
+          <div class="ct">DA1 Monate vom Chef</div>
+          <div class="ib">Diese Werte werden automatisch dem DA1-Konto gutgeschrieben, sobald der jeweilige Monat vorbei ist.</div>
+          <div class="fr2">
+            <div>
+              <label for="da1Sel">Monat</label>
+              <select id="da1Sel">
+                <option value="2026-05">Mai 2026</option>
+                <option value="2026-06">Juni 2026</option>
+                <option value="2026-07">Juli 2026</option>
+                <option value="2026-08">August 2026</option>
+                <option value="2026-09">September 2026</option>
+                <option value="2026-10">Oktober 2026</option>
+                <option value="2026-11">November 2026</option>
+                <option value="2026-12">Dezember 2026</option>
+              </select>
+            </div>
+            <div>
+              <label for="da1Val">DA1 Stunden</label>
+              <input type="number" id="da1Val" step="0.1" placeholder="z. B. 45,6">
+            </div>
+          </div>
+          <button class="btn-buchen" id="saveDA1MBtn">＋ Speichern</button>
+          <div class="list-stack" id="da1List"></div>
+        </section>
+
+        <section class="card">
+          <div class="ct">Jahresgutschriften</div>
+          <div class="ib">Einmalige Gutschriften mit Datum – werden automatisch gebucht sobald das Datum erreicht ist.</div>
+          <div class="fr2">
+            <div><label for="jgDat">Datum</label><input type="date" id="jgDat"></div>
+            <div><label for="jgVal">Stunden</label><input type="number" id="jgVal" step="0.01" placeholder="z. B. 10,0"></div>
+          </div>
+          <div class="fr2">
+            <div>
+              <label for="jgKonto">Konto</label>
+              <select id="jgKonto">
+                <option value="da1">DA1</option>
+                <option value="da2">DA2</option>
+                <option value="meh">MEH</option>
+                <option value="ft">FT</option>
+                <option value="url">URL</option>
+              </select>
+            </div>
+            <div><label for="jgNotiz">Bezeichnung</label><input type="text" id="jgNotiz" placeholder="z. B. Jahresgutschrift"></div>
+          </div>
+          <button class="btn-buchen" id="saveJGBtn">＋ Gutschrift speichern</button>
+          <div class="list-stack" id="jgList"></div>
+        </section>
+
+        <section class="card">
+          <div class="ct">Kalender-Import ab 2027</div>
+          <div class="ib">Falls du später doch mit Excel weiterarbeiten willst, kannst du hier eine Excel-Datei (.xlsx / .xls) oder CSV importieren. Unterstützte Spalten: <strong>Datum</strong>, <strong>Typ</strong>, optional <strong>Notiz</strong> und <strong>Konto</strong>. Die passende Verrechnung wird automatisch aus dem Tag abgeleitet.</div>
+          <div class="toolbar">
+            <button class="ghost-btn" id="downloadTemplateBtn">Vorlage herunterladen</button>
+            <label class="ghost-btn file-btn">
+              Excel / CSV importieren
+              <input type="file" id="calendarImportFile" accept=".xlsx,.xls,.csv" hidden>
+            </label>
+          </div>
+          <div class="list-stack" id="calendarImportInfo"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bnav">
+    <button class="bn active" data-page="home"><span class="bn-i">💶</span>Konto</button>
+    <button class="bn" data-page="kal"><span class="bn-i">📅</span>Kalender</button>
+    <button class="bn" data-page="verlauf"><span class="bn-i">🧾</span>Verlauf</button>
+    <button class="bn" data-page="einst"><span class="bn-i">⚙️</span>Einstellungen</button>
+  </nav>
+
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <div class="mh"></div>
+      <div class="modal-topbar">
+        <div class="md" id="modalDate">Tag bearbeiten</div>
+        <button class="modal-close-btn" type="button" data-day-modal-close>Schließen</button>
+      </div>
+      <div class="day-modal-quicknav">
+        <button class="day-nav-btn" type="button" data-day-modal-page="home">💶 Konto</button>
+        <button class="day-nav-btn" type="button" data-day-modal-page="kal">📅 Kalender</button>
+        <button class="day-nav-btn" type="button" data-day-modal-page="verlauf">🧾 Verlauf</button>
+        <button class="day-nav-btn" type="button" data-day-modal-page="einst">⚙️ Einstellungen</button>
+      </div>
+      <div class="typ-grid" id="typGrid"></div>
+      <input class="notiz-inp" type="text" id="dayNote" placeholder="Notiz für diesen Tag (optional)">
+      <div class="calendar-booking-box">
+        <div class="mb-title">Live-Kontenübersicht zur Buchung</div>
+        <div class="ib">Hier siehst du direkt beim Antippen, was sich beim Speichern in DA1, DA2, Urlaub, Mehrarbeit und Feiertag ändert. Es werden nur die zehn Direkt-Buttons in deiner Reihenfolge angezeigt.</div>
+        <div class="day-booking-overview" id="dayBookingOverview"></div>
+        <div class="hidden" id="betonModeWrap">
+          <label for="betonModeSelect">Schicht / Kombination für die Verrechnung</label>
+          <select id="betonModeSelect">
+            <option value="auto">Automatisch nach geplantem Arbeitstag</option>
+            <option value="spaet">Spätschicht = 8h</option>
+            <option value="frueh">Frühschicht = 6h</option>
+            <option value="nacht">Nachtschicht = 10h</option>
+            <option value="spaet_frueh">Spät + Früh = 14h</option>
+            <option value="spaet_nacht">Spät + Nacht = 18h</option>
+            <option value="fn">Früh + Nacht = 16h</option>
+            <option value="turn">Ganzer Turn = 24h</option>
+          </select>
+        </div>
+        <div class="hint-line" id="dayBookingHint">Beim Speichern wird die passende Verrechnung automatisch gesetzt.</div>
+      </div>
+      <div class="day-modal-actions">
+        <button class="btn-buchen secondary" type="button" data-day-modal-page="home">Zur Übersicht</button>
+        <button class="btn-rs" id="resetDayBtn">Eintrag löschen</button>
+        <button class="btn-sp" id="saveDayBtn">Tag speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./xlsx.full.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
